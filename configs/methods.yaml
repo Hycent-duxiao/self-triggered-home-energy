@@ -15,6 +15,7 @@
 # `timing` is the decision timing (hem/decision_period.py): none decides every base step (5 min),
 #   `fixed: k` every k base steps, `chosen: [...]` at intervals of the listed numbers of base steps,
 #   with a decision cost during training. A change of occupancy ends every decision early.
+# `reward` changes weights of the reward (configs/experiment.yaml) for one entry.
 # `extends` takes another entry and changes the given keys (`kwargs` key by key).
 # Settings that a method does not list come from `defaults`.
 defaults:
@@ -76,6 +77,20 @@ methods:
     retention: false
     kwargs: {critic_input: proposed}
   fixed_15_no_retention: {extends: no_retention, label: 'Fixed 15 min, no retention', timing: {chosen: [3], decision_cost: 0.1}}
+
+  # ---- other weights of the command cost: the decision cost of st_mhsac equals the command cost by definition
+  st_mhsac_command_0.025: {extends: st_mhsac, label: 'ST-MHSAC, command cost 0.025', reward: {DISPATCH_WEIGHT: 0.025},
+    timing: {chosen: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], decision_cost: 0.025}}
+  st_mhsac_command_0.05: {extends: st_mhsac, label: 'ST-MHSAC, command cost 0.05', reward: {DISPATCH_WEIGHT: 0.05},
+    timing: {chosen: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], decision_cost: 0.05}}
+  st_mhsac_command_0.2: {extends: st_mhsac, label: 'ST-MHSAC, command cost 0.2', reward: {DISPATCH_WEIGHT: 0.2},
+    timing: {chosen: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], decision_cost: 0.2}}
+  st_mhsac_command_0.4: {extends: st_mhsac, label: 'ST-MHSAC, command cost 0.4', reward: {DISPATCH_WEIGHT: 0.4},
+    timing: {chosen: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], decision_cost: 0.4}}
+  hybrid_sac_command_0.025: {extends: hybrid_sac, label: 'Hybrid SAC-36, command cost 0.025', reward: {DISPATCH_WEIGHT: 0.025}}
+  hybrid_sac_command_0.05: {extends: hybrid_sac, label: 'Hybrid SAC-36, command cost 0.05', reward: {DISPATCH_WEIGHT: 0.05}}
+  hybrid_sac_command_0.2: {extends: hybrid_sac, label: 'Hybrid SAC-36, command cost 0.2', reward: {DISPATCH_WEIGHT: 0.2}}
+  hybrid_sac_command_0.4: {extends: hybrid_sac, label: 'Hybrid SAC-36, command cost 0.4', reward: {DISPATCH_WEIGHT: 0.4}}
 
   # ---- baselines
   every_step_sac:

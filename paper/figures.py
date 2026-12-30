@@ -1,4 +1,4 @@
-"""Figures 4 to 11 of the paper from the stored runs.
+"""Figures 4 to 12 of the paper from the stored runs.
 
     python -m paper.figures [--runs runs] [--out paper/figures] [--only overall effects ...]
 
@@ -8,11 +8,12 @@
 * fig07_adjustments  size of the power adjustments, learned retention against a filter
 * fig08_day          the second test day under ST-MHSAC, the strongest baseline and the on/off thermostat
 * fig09_calendar     commands in every hour of all test days under the same three controllers
-* fig10_homes        score, commands and cost in all five homes
-* fig11_curves       validation return during training, ST-MHSAC against each baseline
+* fig10_command_cost ST-MHSAC and the strongest baseline trained with other weights of the command cost
+* fig11_homes        score, commands and cost in all five homes
+* fig12_curves       validation return during training, ST-MHSAC against each baseline
 
 The day in fig08 is 31 August; a learned controller is shown with the seed that has the median test return among the
-seeds 0 to 4. Of each baseline, fig11 shows the configuration, with or without deadband, that has the higher validation
+seeds 0 to 4. Of each baseline, fig12 shows the configuration, with or without deadband, that has the higher validation
 return. LuaLaTeX and the STIX Two fonts are needed; both are part of TeX Live.
 Blue stands for ST-MHSAC, orange for decisions and intervals, neutral colours for everything it is compared with.
 """
@@ -474,6 +475,54 @@ def calendar(controllers, top=12):
     return fig
 
 
+# ---------------------------------------------------------------- weight of the command cost
+def command_cost(rows, names):
+    """rows [(weight, {'ours': measures, 'strongest': measures}, test of the return)]; names {controller: label}. One row per
+    weight, one mark per controller, 95 % intervals over the seeds. Left is better in every panel."""
+    marks = {'ours': dict(color=BLUE, marker='o', ms=4.8), 'strongest': dict(color=INK, marker='o', ms=4)}
+    pitch, top = 21, 26
+    height = pitch * len(rows)
+    fig = canvas(SINGLE, top + height + 36)
+    limits = {}
+    for key in ('no_command', 'Nc'):
+        ends = np.array([x.mean() + sign * tables.half_width(x) for _, group, _ in rows for x in (group[n][key] for n in marks) for sign in (-1, 1)])
+        pad = .06 * np.ptp(ends)
+        limits[key] = (ends.max() + pad, ends.min() - pad) if key == 'no_command' else (0, ends.max() + pad)
+    ends = np.array([0, *(test[end] for *_, test in rows for end in ('low', 'high'))])
+    pad = .06 * np.ptp(ends)
+    limits['return'] = (ends.max() + pad, ends.min() - pad)
+    panels = (('return', 'Advantage', 'in return'), ('no_command', 'Return', 'without command cost'), ('Nc', 'Commands', 'per day'))
+    for i, (key, title, unit) in enumerate(panels):
+        ax = place(fig, 33 + 70 * i, top, 61, height)
+        for k, (_, group, test) in enumerate(rows):
+            if k % 2 == 0:
+                ax.axhspan(k, k + 1, color='#f4f6f9', lw=0, zorder=0)
+            if key == 'return':
+                ax.plot([test['low'], test['high']], [k + .5] * 2, color=BLUE, lw=.8, zorder=2, solid_capstyle='butt')
+                ax.plot(test['difference'], k + .5, lw=0, zorder=3, **marks['ours'])
+                continue
+            for j, (name, style) in enumerate(marks.items()):
+                x, y = group[name][key], k + .33 + .34 * j
+                ax.plot([x.mean() - tables.half_width(x), x.mean() + tables.half_width(x)], [y, y], color=style['color'], lw=.8, zorder=2,
+                        solid_capstyle='butt')
+                ax.plot(x.mean(), y, lw=0, zorder=3, **style)
+        if key == 'return':
+            ax.axvline(0, color='#7a8699', lw=.8, ls=(0, (3, 2)), zorder=1)
+        ax.set(xlabel=unit + '\n' + BETTER, xlim=limits[key], ylim=(len(rows), 0), yticks=np.arange(len(rows)) + .5,
+               yticklabels=[weight for weight, *_ in rows] if i == 0 else [])
+        ax.xaxis.set_major_locator(MaxNLocator(3, steps=[1, 2, 5, 10]))
+        if key == 'no_command':
+            ax.set_xticks([-1400, -1800])      # wide labels: none at the edge of the panel
+        ax.xaxis.set_major_formatter(THOUSANDS)
+        ax.grid(axis='x')
+        ax.tick_params(axis='y', length=0, labelcolor=INK)
+        ax.spines['left'].set_visible(False)
+        panel(ax, 'abc'[i], title, pad=4)
+    write(fig, 6, top - 7, r'$\lambda_{\mathrm{c}}$', color=INK, fontsize=8)
+    legend(fig, 33, 7, [Line2D([], [], lw=0, label=names[name], **style) for name, style in marks.items()])
+    return fig
+
+
 # ---------------------------------------------------------------- homes
 def homes(rows, names):
     """rows [(name of the home, {controller: measures of the seeds})], controllers 'ours', 'strongest', 'fixed', 'thermostat';
@@ -569,6 +618,10 @@ def main():
         return calendar({**{item[1]: [test_trace(folder) for folder in results.folders(item)] for item in (tables.OURS, strongest)},
                          'On/off thermostat': [test_trace(thermostat)]})
 
+    def draw_command_cost():
+        rows = [(w, group, tables.compare(group['ours']['return'], group['strongest']['return'])) for w, group in results.other_weights().items()]
+        return command_cost(rows, {'ours': 'ST-MHSAC', 'strongest': strongest[1]})
+
     def draw_homes():
         main_home = {'ours': found['ours'], 'strongest': found[strongest[0]], 'fixed': found[results.best_fixed[0]], 'thermostat': found['thermostat']}
         rows = [('Main home', main_home), *((f'Home {home[-1]}', group) for home, group in results.other_homes().items())]
@@ -585,7 +638,7 @@ def main():
                       for key, label in tables.REFERENCES[:2]}
         return curves(validation_returns(results.folders(tables.OURS)), [(label, returns) for label, returns, _ in better.values()], references)
 
-    drawings = (draw_overall, draw_effects, draw_intervals, draw_adjustments, draw_day, draw_calendar, draw_homes, draw_curves)
+    drawings = (draw_overall, draw_effects, draw_intervals, draw_adjustments, draw_day, draw_calendar, draw_command_cost, draw_homes, draw_curves)
     for index, draw in enumerate(drawings, 4):
         name = draw.__name__.removeprefix('draw_')
         if not args.only or name in args.only:

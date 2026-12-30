@@ -2,13 +2,13 @@
 
 # 家庭能量管理的自触发强化学习
 
-论文 *Learning When and How to Act: Self-Triggered Hybrid-Action Reinforcement Learning for Home Energy Management*（X. Du, F. Luo,
-W. Zhou, J. Wen, Y. Fu）的代码、训练好的策略和结果。本仓库包含论文报告的结果，以及得到这些结果的程序。
+论文 *Learning the Timing and Content of Device Commands: Self-Triggered Hybrid-Action Reinforcement Learning for Home Energy
+Management*（X. Du, F. Luo, W. Zhou, J. Wen, Y. Fu）的代码、训练好的策略和结果。本仓库包含论文报告的结果，以及得到这些结果的程序。
 
 - 代码：<https://github.com/Hycent-duxiao/self-triggered-home-energy>
 - 数据：<https://doi.org/10.5281/zenodo.25475364>
 
-设备在收到新命令前持续执行当前命令，因此家庭能量控制器需要同时决定何时行动与如何行动。ST-MHSAC（自触发掩码混合软演员–评论家）在同一策略中学习
+设备在收到新命令前持续执行当前命令，因此家庭能量控制器需要同时决定何时发送新命令、发送什么命令。ST-MHSAC（自触发掩码混合软演员–评论家）在同一策略中学习
 这两类决策：先选择到下一次决策的间隔，再在该间隔下为每台设备保持当前命令，或选择新的运行模式与功率。
 
 ## 快速开始
@@ -18,11 +18,11 @@ Python 3.11。测试之前的各步合计只需几分钟。
 ```bash
 python -m venv venv && . venv/bin/activate
 pip install -r requirements.txt
-python unpack.py                                # archives/ -> runs/（270 MB）
+python unpack.py                                # archives/ -> runs/（275 MB）
 
-python -m paper.results                         # 表 5、表 6 和正文的全部数字 -> paper/results/
-python -m paper.household                       # 表 2 -> paper/results/
-python -m paper.figures                         # 图 4–11 -> paper/figures/（需要 LuaLaTeX 和 STIX Two 字体）
+python -m paper.results                         # 表 6–8 和正文的全部数字 -> paper/results/
+python -m paper.household                       # 表 2、表 9 -> paper/results/
+python -m paper.figures                         # 图 4–12 -> paper/figures/（需要 LuaLaTeX 和 STIX Two 字体）
 
 # 把一个已存的策略在四个测试周上重新评估，指标与 runs/home1-st_mhsac-d0.03-s0 一致（数秒）
 python -m pipeline.evaluate runs/home1-st_mhsac-d0.03-s0 --output again
@@ -30,7 +30,7 @@ python -m pytest -q tests                       # 测试（约六分钟）
 ```
 
 已存的评估结果来自几种不同的处理器。换一种处理器重新评估时，ST-MHSAC 及其全部变体的回报与已存结果相差不超过 0.01。如果某个基线对两个动作的
-评分几乎相等，舍入误差就可能改变它的决策，这一周其余时间也随之不同。在 Apple 处理器上重新评估全部 310 个策略时，有 36 个策略的回报变化
+评分几乎相等，舍入误差就可能改变它的决策，这一周其余时间也随之不同。在 Apple 处理器上重新评估全部 350 个策略时，有 36 个策略的回报变化
 超过 0.01，其中 19 个属于 Trigger SAC：单个策略最多相差 61，各种子的均值最多相差 6.4。论文中没有任何一项比较的显著性因此改变。
 
 ## 主要结果
@@ -62,7 +62,7 @@ python -m pytest -q tests                       # 测试（约六分钟）
 | `tests/` | 仿真、算法、流程和已存结果的测试 |
 
 每次实验的名称为 `<房屋>-<方法>[-d<死区>]-s<种子>`；`d0.03` 表示死区为额定功率的 3 %。文件夹内有设置（`run.json`）、训练过程中的验证回报
-（`validation.json`）、选出的策略（`policy.npz`）和测试周上的指标（`test_metrics.json`）。图和第 6.2–6.4 节文字用到的实验还附有测试周的
+（`validation.json`）、选出的策略（`policy.npz`）和测试周上的指标（`test_metrics.json`）。图和第 6.1–6.4 节文字用到的实验还附有测试周的
 轨迹（`test_trace.csv.gz`，每个五分钟步的全部状态和命令）；其他实验的轨迹可由 `pipeline.evaluate` 生成。
 
 | `configs/methods.yaml` 中的名称 | 论文中的名称 |
@@ -74,21 +74,23 @@ python -m pytest -q tests                       # 测试（约六分钟）
 | `no_retention`、`fixed_15_no_retention`、`propose_then_filter` | No retention、Fixed 15 min（无保持）、Propose-then-filter |
 | `every_step_sac`、`trigger_sac`、`taac`、`hybrid_sac`、`da_ac` | Every-step SAC、Trigger SAC、TAAC-HEM、Hybrid SAC-36、DA-AC-36；带 `d0.03` 的是 “DB” 版本 |
 | `hybrid_sac_15min`、`hybrid_sac_each_step` | 最强基线的两个对照 “15 min” 和 “4× updates” |
+| `st_mhsac_command_<权重>`、`hybrid_sac_command_<权重>` | 用其他命令成本权重训练的两种控制器（其余实验均为 0.1） |
 
 ## 每张图和表的来源
 
 | 论文 | 程序 | 读取 |
 |---|---|---|
 | 图 1–3（示意图） | `paper/schematics/fig01_control.py`、`fig02_environment.py`、`fig03_architecture.py`（需要 Google Chrome、poppler 和 TeX Live） | 无 |
-| 表 2 | `paper/household.py` | `configs/homes/home1.yaml`、`data/` |
+| 表 2、表 9 | `paper/household.py` | `configs/homes/`、`data/` |
 | 表 3、表 4 | `configs/methods.yaml`、`configs/experiment.yaml` | 设置 |
-| 图 4、表 5 | `paper/figures.py overall`、`paper/results.py` | `home1` 的指标，`main` 和 `controls` 两批 |
-| 图 5、表 6 | `paper/figures.py effects`、`paper/results.py` | `home1` 的指标，`variants` 一批 |
+| 图 4、表 6 | `paper/figures.py overall`、`paper/results.py` | `home1` 的指标，`main` 和 `controls` 两批 |
+| 图 5、表 7 | `paper/figures.py effects`、`paper/results.py` | `home1` 的指标，`variants` 一批 |
 | 图 6 | `paper/figures.py intervals` | `st_mhsac` 的轨迹、`test_each_interval.csv.gz` |
 | 图 7 | `paper/figures.py adjustments` | `st_mhsac` 和 `propose_then_filter` 的轨迹 |
-| 图 8、图 9 | `paper/figures.py day calendar` | `st_mhsac`、`hybrid_sac-d0.03` 和温控器的轨迹 |
-| 图 10 | `paper/figures.py homes` | 五套房屋的指标 |
-| 图 11 | `paper/figures.py curves` | `main` 一批的 `validation.json` |
+| 图 8、图 9、表 8 | `paper/figures.py day calendar`、`paper/conditions.py`（由 `paper/results.py` 调用） | `st_mhsac`、`hybrid_sac-d0.03` 和温控器的轨迹 |
+| 图 10 | `paper/figures.py command_cost` | `home1` 的指标，`command_cost` 一批 |
+| 图 11 | `paper/figures.py homes` | 五套房屋的指标 |
+| 图 12 | `paper/figures.py curves` | `main` 一批的 `validation.json` |
 | 正文的每个数字 | `paper/results.py` | 逐条列在 `paper/results/NUMBERS.md` |
 
 各批实验见 `configs/experiment.yaml`。图的名称写在 `--only` 之后，例如 `python -m paper.figures --only overall effects`。
@@ -99,7 +101,7 @@ python -m pytest -q tests                       # 测试（约六分钟）
 python -m pipeline.train --method st_mhsac --seed 0 --runs new_runs      # 一次训练
 python -m pipeline.evaluate new_runs/home1-st_mhsac-d0.03-s0             # 它在测试周上的结果
 python -m pipeline.references mpc --runs new_runs                        # 不学习的控制器
-python -m pipeline.campaign --runs new_runs --jobs 8                     # 全部：310 次训练，11 次不学习控制器的评估
+python -m pipeline.campaign --runs new_runs --jobs 8                     # 全部：350 次训练，11 次不学习控制器的评估
 python -m paper.results --runs new_runs --out new_results
 ```
 

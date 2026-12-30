@@ -44,7 +44,8 @@ class ConfigTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as empty:      # no finished run, so nothing is selected yet
             sizes = {name: tuple(map(len, study_runs([name], runs=Path(empty))))
                      for name in load_yaml(EXPERIMENT)['study']['batches']}
-        self.assertEqual(sizes, {'main': (100, 0), 'variants': (130, 0), 'controls': (0, 20), 'homes': (20, 40)})
+        self.assertEqual(sizes, {'main': (100, 0), 'variants': (130, 0), 'controls': (0, 20), 'command_cost': (20, 20),
+                                 'homes': (20, 40)})
 
     def test_the_deadband_is_placed_as_declared(self):
         def widths(method, delta=None):
@@ -79,6 +80,15 @@ class ConfigTest(unittest.TestCase):
                 'delta', interface + 'policy_deadband_fraction', interface + 'runtime_deadband_fraction'})
         self.assertEqual(resolve('fixed_15', 0)['environment']['timing'],
                          {'chosen': [3], 'decision_cost': 0.1, 'gamma': 0.99})
+
+    def test_another_weight_of_the_command_cost_changes_nothing_else(self):
+        weight = 'environment.reward.DISPATCH_WEIGHT'
+        for w in (0.025, 0.05, 0.2, 0.4):
+            ours, baseline = resolve(f'st_mhsac_command_{w}', 0), resolve(f'hybrid_sac_command_{w}', 0, 0.03)
+            self.assertEqual(differences(resolve('st_mhsac', 0), ours), {weight, 'environment.timing.decision_cost'})
+            self.assertEqual(differences(resolve('hybrid_sac', 0, 0.03), baseline), {weight})
+            self.assertEqual((ours['environment']['reward']['DISPATCH_WEIGHT'], ours['environment']['timing']['decision_cost'],
+                              baseline['environment']['reward']['DISPATCH_WEIGHT']), (w, w, w))
 
     def test_a_control_changes_one_setting_of_its_baseline(self):
         run = resolve('hybrid_sac', 0)

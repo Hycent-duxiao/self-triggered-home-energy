@@ -1,21 +1,22 @@
-"""Tables 5 and 6 and every number of the text, from the stored runs.
+"""Tables 6 to 8 and every number of the text, from the stored runs.
 
     python -m paper.results [--runs runs] [--out paper/results]
 
 Input, one folder per run (``python unpack.py`` puts them in runs/):
 * learned controllers         <home>-<method>[-d<delta>]-s<seed>/{run,validation,test_metrics}.json
 * controllers without learning <home>-<controller>/{val_metrics,test_metrics}.json
-* test traces of the controllers whose operation the text describes (paper/operation.py)
+* test traces of the controllers whose operation the text describes (paper/operation.py, paper/conditions.py)
 
 Output:
-* overall.tex, variants.tex   rows of Tables 5 and 6 as they stand in the paper
-* RESULTS.md                  both tables and the results of the other four homes
+* overall.tex, variants.tex, conditions.tex   rows of Tables 6 to 8 as they stand in the paper
+* RESULTS.md                  these tables and the results of the other four homes
 * tests.csv                   every comparison: difference, 95 % interval, raw and corrected p-value
 * NUMBERS.md                  every number quoted in the text, by section
 
 Statistics: mean and 95 % confidence interval over the seeds; Welch's t-test between two learned controllers, a
 one-sample t-test against a deterministic one, a paired t-test for the intervals in random order; Holm's correction
 within each research question, separately for the return, the return without the command cost and the number of commands.
+RQ5, the weight of the command cost, compares ST-MHSAC and the strongest baseline trained with the same weight.
 """
 
 import argparse
@@ -62,8 +63,10 @@ HOW = [
     ('filter', 'Propose-then-filter', 'propose_then_filter', None),
     ('delta_0', r'No deadband ($\delta=0$)', 'st_mhsac', 0.0),
     ('delta_10', r'Wider deadband ($\delta=0.10$)', 'st_mhsac', 0.10)]
+WEIGHTS = (0.025, 0.05, 0.1, 0.2, 0.4)                       # of the command cost; 0.1 in every other run
 WITHIN = {'retention_15': ('fixed_15', 'no_retention_15')}   # comparison between two variants, the first minus the second
 TESTED = ('return', 'no_command', 'Nc')
+QUESTIONS = ('RQ1', 'RQ2', 'RQ3', 'RQ5', 'RQ6')              # RQ4 is descriptive
 
 # Columns of the tables and measures of the text: key: (decimals, meaning)
 MEASURES = {
@@ -75,43 +78,45 @@ MEASURES = {
     'r_comfort': (0, 'comfort part of the return'), 'r_water': (0, 'hot-water part of the return'),
     'r_wm': (0, 'laundry part of the return'), 'r_cmd': (0, 'command part of the return'),
     'no_command': (0, 'return without the command cost'), 'fsmall': (1, 'small adjustments, % of the AC and EWH commands')}
+WEIGHTED = ('return', 'no_command', 'Nc', 'Nd', 'cost', 'fPV', 'fA', 'fH', 'fW', 'starts')
 OVERALL = ('return', 'score', 'cost', 'fPV', 'fA', 'fH', 'fW', 'Nc', 'Nd', 'starts')
 VARIANTS = ('return', 'r_elec', 'r_comfort', 'r_water', 'r_wm', 'r_cmd', 'Nc', 'Nd', 'fsmall')
 
 # Numbers quoted in the text: controller/measure, or question/measure/comparison/quantity for a test
 QUOTED = {
     'Abstract': 'thermostat/cost_saved strongest/Nc_saved strongest/Nd_saved',
-    '1 Introduction': 'ours/Nd equal_entropy/Nd_saved retention_15/Nc_saved ours/fsmall filter/fsmall',
+    '1 Introduction': 'equal_entropy/Nd_saved ours/Nd retention_15/Nc_saved filter/fsmall ours/fsmall',
     '6.1 Overall comparison': (
-        'ours/return strongest/return RQ1/return/strongest/size RQ1/return/strongest/low RQ1/return/strongest/high '
-        'RQ1/return/strongest/p ours/Nc baselines/Nc_min baselines/Nc_max strongest/Nc_saved ours/Nd ours/Nd_half '
-        'strongest/Nd_saved RQ1/no_command/strongest/size RQ1/no_command/strongest/p RQ1/return/thermostat/size '
-        'RQ1/return/thermostat/p thermostat/cost_saved thermostat/Nc_saved ours/score strongest/r_comfort_gain '
-        'strongest/r_cmd_gain ours/fPV thermostat/fPV ours/starts thermostat/starts ours/fA thermostat/fA ours/fH '
-        'thermostat/fH ours/fW thermostat/fW RQ1/return/control/fixed_interval/size RQ1/return/control/fixed_interval/p '
-        'RQ1/return/control/more_updates/size RQ1/return/control/more_updates/p control/fixed_interval/Nc '
-        'control/more_updates/Nc'),
+        'ours/return strongest/return RQ1/return/strongest/size RQ1/return/strongest/low '
+        'RQ1/return/strongest/high RQ1/return/strongest/p ours/Nc strongest/Nc baselines/Nc_min baselines/Nc_max '
+        'ours/Nd RQ1/no_command/strongest/size RQ1/no_command/strongest/p ours/calls ours/calls_within '
+        'strongest/calls thermostat/cost_saved thermostat/Nc_saved RQ1/return/thermostat/size '
+        'RQ1/return/thermostat/p ours/fPV thermostat/fPV ours/starts thermostat/starts thermostat/fA ours/fA '
+        'thermostat/fH ours/fH ours/fW ours/score RQ1/return/control/fixed_interval/size '
+        'RQ1/return/control/fixed_interval/p RQ1/return/control/more_updates/size '
+        'RQ1/return/control/more_updates/p control/fixed_interval/Nc control/more_updates/Nc'),
     '6.2 Choosing the interval': (
-        'fixed_5/silent fixed_5/Nc RQ2/return/fixed_5/size RQ2/return/fixed_5/p best_fixed/minutes best_fixed/return '
-        'best_fixed/Nc best_fixed/Nd RQ2/return/best_fixed/difference RQ2/return/best_fixed/low RQ2/return/best_fixed/high '
-        'RQ2/Nc/best_fixed/p ours/interval RQ2/return/shuffled/size RQ2/return/shuffled/p ours/interval_away '
-        'ours/interval_home ours/power_hot_5 ours/power_hot_30 ours/power_hot_60 ours/within_30_home '
-        'RQ2/return/independent/difference RQ2/return/independent/low RQ2/return/independent/high RQ2/Nc/independent/p '
-        'equal_entropy/Nd equal_entropy/Nd_saved RQ2/return/equal_entropy/difference RQ2/return/equal_entropy/low '
-        'RQ2/return/equal_entropy/high RQ2/return/unweighted/size RQ2/return/unweighted/p no_cost/Nd'),
+        'RQ2/return/fixed_5/size RQ2/return/fixed_5/p fixed_5/silent best_fixed/minutes ours/interval '
+        'ours/interval_away ours/interval_home RQ2/return/shuffled/size RQ2/return/shuffled/p ours/power_hot_5 '
+        'ours/power_hot_60 ours/power_hot_30 ours/within_30_home equal_entropy/Nd ours/Nd equal_entropy/Nd_saved '
+        'RQ2/return/unweighted/size RQ2/return/unweighted/p'),
     '6.3 Learning retention directly': (
-        'retention_15/Nc_saved no_retention_15/Nc fixed_15/Nc RQ3/Nc/retention_15/p no_retention/Nc_saved no_retention/Nc '
-        'RQ3/Nc/no_retention/p RQ3/return/retention_15/difference RQ3/return/retention_15/low RQ3/return/retention_15/high '
-        'RQ3/return/no_retention/difference RQ3/return/no_retention/low RQ3/return/no_retention/high no_retention_15/fsmall '
-        'no_retention/fsmall RQ3/return/filter/difference RQ3/return/filter/low RQ3/return/filter/high filter/Nc '
-        'RQ3/Nc/filter/p ours/fsmall filter/fsmall filter/filtered delta_0/return delta_10/return delta_0/Nc delta_10/Nc'),
-    '6.4 Operation over the day': (
-        'strongest/days_fewer thermostat/days_fewer ours/ewh_sun thermostat/ewh_sun ours/tank_before_peak '
-        'thermostat/tank_before_peak ours/commands_morning ours/silent'),
-    '6.5 Other homes': (
+        'no_retention_15/Nc fixed_15/Nc retention_15/Nc_saved RQ3/Nc/retention_15/p no_retention/Nc ours/Nc '
+        'no_retention/Nc_saved RQ3/Nc/no_retention/p no_retention_15/fsmall no_retention/fsmall filter/fsmall '
+        'ours/fsmall filter/filtered'),
+    '6.4 Operation and conditions': (
+        'ours/ewh_sun thermostat/ewh_sun ours/tank_before_peak thermostat/tank_before_peak ours/silent '
+        'strongest/days_fewer thermostat/days_fewer conditions/home/Nc_strongest conditions/surplus/thermostat '
+        'conditions/all/thermostat conditions/peak/thermostat conditions/peak/share'),
+    '6.5 Weight of the command cost': (
+        'weights/Nc_saved_min weights/Nc_saved_max RQ5/return/0.4/p RQ5/return/0.1/p weight_0.4/strongest/Nc '
+        'weight_0.4/strongest/no_command weight_0.025/strongest/no_command weight_0.025/ours/Nc '
+        'weight_0.05/ours/Nc weight_0.2/ours/Nc weight_0.4/ours/Nc weight_0.025/ours/no_command '
+        'weight_0.4/ours/no_command'),
+    '6.6 Other homes': (
         'homes/strongest/Nc_saved_min homes/strongest/Nc_saved_max homes/thermostat/cost_saved_min '
-        'homes/thermostat/cost_saved_max homes/ours/score_min homes/ours/score_max homes/strongest/score_min '
-        'homes/strongest/score_max')}
+        'homes/thermostat/cost_saved_max best_fixed/minutes'),
+    'Appendix': 'ours/late_gain_percent'}
 
 
 # ---------------------------------------------------------------- reading
@@ -186,6 +191,12 @@ class Results:
             *((key, self.reference(key, home)) for key in ('thermostat', 'mpc')))} for home in OTHER_HOMES}
 
 
+    def other_weights(self) -> dict[str, dict[str, dict]]:
+        """{weight of the command cost: {controller: measures}}, seeds 0 to 4; the return contains the cost with this weight."""
+        return {f'{w:g}': {key: self.learned((*item[:2], item[2] + ('' if w == 0.1 else f'_command_{w:g}'), item[3]), seeds=HOME_SEEDS)
+                           for key, item in (('ours', OURS), ('strongest', self.strongest))} for w in WEIGHTS}
+
+
 # ---------------------------------------------------------------- statistics
 def half_width(x):
     return stats.t.ppf(.975, len(x) - 1) * x.std(ddof=1) / np.sqrt(len(x))
@@ -209,7 +220,7 @@ def holm(tests) -> None:
         test['p_corrected'] = floor
 
 
-def comparisons(found: dict, homes: dict) -> dict[tuple[str, str], dict[str, dict]]:
+def comparisons(found: dict, homes: dict, weights: dict) -> dict[tuple[str, str], dict[str, dict]]:
     """{(research question, measure): {compared controller: ST-MHSAC minus this controller}}"""
     families = {'RQ1': [*(b[0] for b in BASELINES), *(f'control/{c[0]}' for c in CONTROLS), *(r[0] for r in REFERENCES)],
                 'RQ2': [*(v[0] for v in WHEN), 'shuffled'], 'RQ3': [v[0] for v in HOW]}
@@ -219,9 +230,10 @@ def comparisons(found: dict, homes: dict) -> dict[tuple[str, str], dict[str, dic
             tests[question, measure] = {key: compare(found['ours'][measure], found[key][measure], key == 'shuffled')
                                         for key in keys}
         tests['RQ3', measure] |= {key: compare(found[a][measure], found[b][measure]) for key, (a, b) in WITHIN.items()}
-        tests['RQ5', measure] = {f'{home}/{key}': compare(group['ours'][measure], group[key][measure])
+        tests['RQ5', measure] = {w: compare(group['ours'][measure], group['strongest'][measure]) for w, group in weights.items()}
+        tests['RQ6', measure] = {f'{home}/{key}': compare(group['ours'][measure], group[key][measure])
                                  for home, group in homes.items() for key in ('strongest', 'fixed', 'thermostat', 'mpc')}
-        for question in ('RQ1', 'RQ2', 'RQ3', 'RQ5'):
+        for question in QUESTIONS:
             holm(tests[question, measure].values())
     return tests
 
@@ -234,8 +246,9 @@ def number(x, digits=0) -> str:
     return text.replace('-', '$-$')
 
 
-def row(label, group, keys, tests=None, key=None, count=False) -> str:
-    """One row of a table. `*`: significantly worse than ST-MHSAC, `+`: better (return, commands)."""
+def row(label, group, keys, tests=None, key=None, count=False, difference=False) -> str:
+    """One row of a table. `*`: significantly worse than ST-MHSAC, `+`: better (return, commands). `difference`: a column
+    after the return with the return of ST-MHSAC minus this one and its 95 % interval."""
     cells = [label] + ([str(len(group['return']))] if count else [])
     for name in keys:
         x = group[name][~np.isnan(group[name])]
@@ -245,6 +258,8 @@ def row(label, group, keys, tests=None, key=None, count=False) -> str:
         if tests and name in TESTED and (test := tests[name][key])['p_corrected'] < .05:
             text += r'\rlap{$^{*}$}' if (test['difference'] > 0) == (name != 'Nc') else r'\rlap{$^{+}$}'
         cells.append(text)
+        if name == 'return' and difference:
+            cells.append('{} [{}, {}]'.format(*(number(tests[name][key][q]) for q in ('difference', 'low', 'high'))) if tests else '--')
     return ' & '.join(cells) + r' \\'
 
 
@@ -272,7 +287,7 @@ def markdown(lines, columns) -> list[str]:
     return table
 
 
-def values(results: Results, found: dict, homes: dict, tests: dict) -> dict[str, str]:
+def values(results: Results, found: dict, homes: dict, weights: dict, tests: dict) -> dict[str, str]:
     """All numbers by name; the text quotes those of QUOTED."""
     groups = {**found, 'strongest': found[results.strongest[0]], 'best_fixed': found[results.best_fixed[0]],
               **{f'{home}/{key}': group for home, those in homes.items() for key, group in those.items()}}
@@ -290,6 +305,12 @@ def values(results: Results, found: dict, homes: dict, tests: dict) -> dict[str,
     text['best_fixed/minutes'] = results.best_fixed[0].removeprefix('fixed_')
     text['ours/Nd_half'] = number(half_width(found['ours']['Nd']))
     text['ours/interval'] = number((1440 / found['ours']['Nd']).mean())
+    for w, group in weights.items():
+        text |= {f'weight_{w}/{who}/{key}': number(x.mean(), digits.get(key, 0)) for who, those in group.items() for key, x in those.items()
+                 if not np.isnan(x).any()}
+    saved = {w: 100 * (1 - group['ours']['Nc'].mean() / group['strongest']['Nc'].mean()) for w, group in weights.items()}
+    text |= {f'weight_{w}/Nc_saved': number(x) for w, x in saved.items()}
+    text |= {'weights/Nc_saved_min': number(min(saved.values())), 'weights/Nc_saved_max': number(max(saved.values()))}
     spans = {'baselines': [b[0] for b in BASELINES],
              **{f'homes/{key}': [f'{home}/{key}' for home in homes] for key in ('ours', 'strongest', 'thermostat')}}
     for name, members in spans.items():
@@ -309,7 +330,8 @@ def values(results: Results, found: dict, homes: dict, tests: dict) -> dict[str,
 
 def meaning(name: str, labels: dict[str, str]) -> str:
     """What a quoted number is, in words."""
-    from paper.operation import QUANTITIES
+    from paper import conditions, operation
+    known = operation.QUANTITIES | conditions.QUANTITIES
     *who, what = name.split('/')
     if who[0].startswith('RQ'):
         question, measure, *other = who
@@ -330,7 +352,7 @@ def meaning(name: str, labels: dict[str, str]) -> str:
     if what.endswith('_gain'):
         return f'{MEASURES[what[:-5]][1]}: {own} above {other}{end}'
     text = {'Nd_half': 'decisions per day, half width of the 95 % interval', 'interval': 'mean interval between decisions, min',
-            'minutes': 'interval, min'}.get(what) or (MEASURES.get(what) or QUANTITIES[what])[1]
+            'minutes': 'interval, min'}.get(what) or (MEASURES.get(what) or known[what])[1]
     return f'{labels[who]}: {text}{end}'
 
 
@@ -340,15 +362,16 @@ def main() -> None:
     parser.add_argument('--out', type=Path, default=ROOT / 'paper' / 'results')
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
+    from paper.conditions import CONDITIONS, conditions
     from paper.operation import quantities
     results = Results(args.runs)
-    found, homes = results.main_home(), results.other_homes()
-    tests = comparisons(found, homes)
+    found, homes, weights = results.main_home(), results.other_homes(), results.other_weights()
+    tests = comparisons(found, homes, weights)
 
     def write(name, lines):
         (args.out / name).write_text('\n'.join(lines) + '\n', encoding='utf-8')
 
-    of = {question: {measure: tests[question, measure] for measure in TESTED} for question in ('RQ1', 'RQ2', 'RQ3', 'RQ5')}
+    of = {question: {measure: tests[question, measure] for measure in TESTED} for question in QUESTIONS}
     base = results.strongest[1]
     overall = [row(r'\method{}', found['ours'], OVERALL, count=True)]
     overall += [row(b[1], found[b[0]], OVERALL, of['RQ1'], b[0], True) for b in BASELINES]
@@ -356,19 +379,26 @@ def main() -> None:
     overall += [row(f'{base}, {c[1]}', found[f'control/{c[0]}'], OVERALL, of['RQ1'], f'control/{c[0]}', True) for c in CONTROLS]
     overall += [heading('Without learning', len(OVERALL) + 2)]
     overall += [row(label, found[key], OVERALL, of['RQ1'], key, True) for key, label in REFERENCES]
-    variants = [row(r'\method{}', found['ours'], VARIANTS), heading('When to act (RQ2)', len(VARIANTS) + 1)]
-    variants += [row(v[1], found[v[0]], VARIANTS, of['RQ2'], v[0]) for v in (*WHEN, SHUFFLED)]
-    variants += [heading('How to act (RQ3)', len(VARIANTS) + 1)]
-    variants += [row(v[1], found[v[0]], VARIANTS, of['RQ3'], v[0]) for v in HOW]
+    variants = [row(r'\method{}', found['ours'], VARIANTS, difference=True), heading('When to act (RQ2)', len(VARIANTS) + 2)]
+    variants += [row(v[1], found[v[0]], VARIANTS, of['RQ2'], v[0], difference=True) for v in (*WHEN, SHUFFLED)]
+    variants += [heading('How to act (RQ3)', len(VARIANTS) + 2)]
+    variants += [row(v[1], found[v[0]], VARIANTS, of['RQ3'], v[0], difference=True) for v in HOW]
+    by_condition, described = conditions(results)
     write('overall.tex', ['% generated by paper/results.py', *overall])
     write('variants.tex', ['% generated by paper/results.py', *variants])
+    write('conditions.tex', ['% generated by paper/results.py', *by_condition])
     others = []
     names = {'ours': r'\method{}', 'strongest': base, 'fixed': results.best_fixed[1], 'thermostat': 'On/off thermostat', 'mpc': 'MPC'}
     for home, group in homes.items():
         others.append(heading(f'Home {home[-1]}', len(OVERALL) + 1))
-        others += [row(label, group[key], OVERALL, of['RQ5'] if key != 'ours' else None, f'{home}/{key}') for key, label in names.items()]
+        others += [row(label, group[key], OVERALL, of['RQ6'] if key != 'ours' else None, f'{home}/{key}') for key, label in names.items()]
 
-    heads = {'return': 'Return', 'score': 'Score', 'cost': 'Cost (cent/h)', 'fPV': 'PV used (%)', 'fA': 'Discomfort (%)',
+    by_weight = []
+    for w, group in weights.items():
+        by_weight.append(heading(f'Weight {w}', len(OVERALL)))
+        by_weight += [row(names[key], group[key], WEIGHTED, of['RQ5'] if key != 'ours' else None, w) for key in ('ours', 'strongest')]
+
+    heads = {'no_command': 'Return without the command cost', 'return': 'Return', 'score': 'Score', 'cost': 'Cost (cent/h)', 'fPV': 'PV used (%)', 'fA': 'Discomfort (%)',
              'fH': 'Missing heat (%)', 'fW': 'Laundry on time (%)', 'Nc': 'Commands per day', 'Nd': 'Decisions per day',
              'starts': 'AC starts per day', 'r_elec': 'Electricity', 'r_comfort': 'Comfort', 'r_water': 'Hot water',
              'r_wm': 'Laundry', 'r_cmd': 'Commands', 'fsmall': 'Small adjustments (%)'}
@@ -376,9 +406,16 @@ def main() -> None:
         '# Results', '', 'Generated by `paper/results.py`. Test weeks: 30 August to 26 September 2016. Mean over the seeds; '
         '± is the half width of the 95 % confidence interval. \\* significantly worse than ST-MHSAC, + significantly better '
         '(return and commands; p < 0.05 after Holm\'s correction). DB: with a deadband of 3 % of the rated power.', '',
-        '## Table 5: main home, all controllers', '', *markdown(overall, ['Controller', 'Seeds', *(heads[k] for k in OVERALL)]), '',
-        '## Table 6: main home, variants of ST-MHSAC', '', *markdown(variants, ['Variant', *(heads[k] for k in VARIANTS)]), '',
-        '## Figure 10: the other homes (five seeds)', '', *markdown(others, ['Controller', *(heads[k] for k in OVERALL)])])
+        '## Table 6: main home, all controllers', '', *markdown(overall, ['Controller', 'Seeds', *(heads[k] for k in OVERALL)]), '',
+        '## Table 7: main home, variants of ST-MHSAC', '', 'Difference: return of ST-MHSAC minus that of the variant, with its 95 % interval.', '',
+        *markdown(variants, ['Variant', heads['return'], 'Difference', *(heads[k] for k in VARIANTS[1:])]), '',
+        '## Table 8: main home, by condition', '', 'Contributions to an average day; differences: return of ST-MHSAC minus that of the other controller.', '',
+        *markdown([line for line in by_condition if '&' in line], ['Condition', 'Share of the time (%)', 'Difference to the strongest baseline',
+                                                                   'Difference to the thermostat', 'Commands, ST-MHSAC', 'Commands, strongest baseline', 'Commands, thermostat']), '',
+        '## Figure 10: main home, other weights of the command cost (five seeds)', '',
+        'The return contains the command cost with the weight of the group, so returns of different groups cannot be compared.', '',
+        *markdown(by_weight, ['Controller', *(heads[k] for k in WEIGHTED)]), '',
+        '## Figure 11: the other homes (five seeds)', '', *markdown(others, ['Controller', *(heads[k] for k in OVERALL)])])
     with (args.out / 'tests.csv').open('w', newline='') as file:
         writer = csv.writer(file, lineterminator='\n')
         writer.writerow(['question', 'measure', 'compared with', 'difference', 'low', 'high', 'p', 'p corrected'])
@@ -386,11 +423,14 @@ def main() -> None:
             for name, test in those.items():
                 writer.writerow([question, measure, name, *(f'{test[k]:.6g}' for k in ('difference', 'low', 'high', 'p', 'p_corrected'))])
 
-    text = values(results, found, homes, tests) | quantities(results)
+    text = values(results, found, homes, weights, tests) | quantities(results) | described
     labels = {'ours': 'ST-MHSAC', **{i[0]: plain(i[1]) for i in (*BASELINES, *WHEN, *HOW, SHUFFLED, *REFERENCES)},
               **{f'control/{c[0]}': plain(f'{base}, {c[1]}') for c in CONTROLS}, 'strongest': base,
               'best_fixed': results.best_fixed[1], 'baselines': 'learning baselines', 'homes/ours': 'ST-MHSAC, other homes',
-              'homes/strongest': f'{base}, other homes', 'homes/thermostat': 'On/off thermostat, other homes'}
+              'homes/strongest': f'{base}, other homes', 'homes/thermostat': 'On/off thermostat, other homes',
+              'weights': f'{base}, all weights of the command cost',
+              **{w: f'{base}, both with a weight of {w}' for w in weights}, **{f'conditions/{key}': label for key, label in CONDITIONS.items()},
+              **{f'weight_{w}{end}': f'{name}, weight {w}' for w in weights for end, name in (('', 'ST-MHSAC'), ('/ours', 'ST-MHSAC'), ('/strongest', base))}}
     lines = ['# Numbers of the text', '', 'Generated by `paper/results.py`.', '', '| Section | Value | Quantity |', '| --- | --- | --- |']
     for section, names in QUOTED.items():
         lines += [f'| {section} | {plain(text[name])} | {meaning(name, labels)} |' for name in names.split()]

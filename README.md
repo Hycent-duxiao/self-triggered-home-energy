@@ -2,17 +2,17 @@
 
 # Self-triggered reinforcement learning for home energy management
 
-Code, trained policies and results for the paper *Learning When and How to Act: Self-Triggered Hybrid-Action Reinforcement
-Learning for Home Energy Management* (X. Du, F. Luo, W. Zhou, J. Wen, Y. Fu). The package contains the results reported in the
-paper and the programs that produce them.
+Code, trained policies and results for the paper *Learning the Timing and Content of Device Commands: Self-Triggered
+Hybrid-Action Reinforcement Learning for Home Energy Management* (X. Du, F. Luo, W. Zhou, J. Wen, Y. Fu). The package contains the
+results reported in the paper and the programs that produce them.
 
 - Code: <https://github.com/Hycent-duxiao/self-triggered-home-energy>
 - Data: <https://doi.org/10.5281/zenodo.25475364>
 
-A device keeps executing its current command until a new one arrives, so a home energy controller has to decide both when and how
-to act. ST-MHSAC (self-triggered masked hybrid soft actor-critic) learns both decisions in one policy: it first chooses the
-interval to the next decision and then, for this interval, retains the current command of each device or selects a new operating
-mode and power.
+A device keeps executing its current command until a new one arrives, so a home energy controller has to decide when to send a new
+command and which one. ST-MHSAC (self-triggered masked hybrid soft actor-critic) learns both decisions in one policy: it first
+chooses the interval to the next decision and then, for this interval, retains the current command of each device or selects a new
+operating mode and power.
 
 ## Quick start
 
@@ -21,11 +21,11 @@ Python 3.11. Everything before the tests takes a few minutes in all.
 ```bash
 python -m venv venv && . venv/bin/activate
 pip install -r requirements.txt
-python unpack.py                                # archives/ -> runs/ (270 MB)
+python unpack.py                                # archives/ -> runs/ (275 MB)
 
-python -m paper.results                         # Tables 5 and 6 and every number of the text -> paper/results/
-python -m paper.household                       # Table 2 -> paper/results/
-python -m paper.figures                         # Figs. 4-11 -> paper/figures/ (needs LuaLaTeX and the STIX Two fonts)
+python -m paper.results                         # Tables 6 to 8 and every number of the text -> paper/results/
+python -m paper.household                       # Tables 2 and 9 -> paper/results/
+python -m paper.figures                         # Figs. 4-12 -> paper/figures/ (needs LuaLaTeX and the STIX Two fonts)
 
 # a stored policy on the four test weeks again: the metrics are those of runs/home1-st_mhsac-d0.03-s0 (seconds)
 python -m pipeline.evaluate runs/home1-st_mhsac-d0.03-s0 --output again
@@ -34,7 +34,7 @@ python -m pytest -q tests                       # tests (about six minutes)
 
 The stored evaluations were made on several types of processors. On another one, ST-MHSAC and all its variants repeat the stored
 returns to within 0.01. A baseline whose scores for two actions are nearly equal can decide differently after a rounding error, and
-the rest of the week then differs too. When all 310 policies were evaluated again on an Apple processor, this changed the return of 36
+the rest of the week then differs too. When all 350 policies were evaluated again on an Apple processor, this changed the return of 36
 of them by more than 0.01, 19 of these from Trigger SAC: by up to 61 for one policy and up to 6.4 for a mean over the seeds. No
 comparison of the paper changed its significance.
 
@@ -70,7 +70,7 @@ comparison: `paper/results/tests.csv`.
 A run is named `<home>-<method>[-d<deadband>]-s<seed>`; `d0.03` is a deadband of 3 % of the rated power. It holds the
 configuration (`run.json`), the validation returns during training (`validation.json`), the selected policy (`policy.npz`) and the
 metrics on the test weeks (`test_metrics.json`). The traces of the test weeks (`test_trace.csv.gz`, every state and command at each
-five-minute step) are included for the runs that the figures and the text of Sections 6.2 to 6.4 read; `pipeline.evaluate` writes
+five-minute step) are included for the runs that the figures and the text of Sections 6.1 to 6.4 read; `pipeline.evaluate` writes
 those of any other run.
 
 | Name in `configs/methods.yaml` | In the paper |
@@ -82,21 +82,23 @@ those of any other run.
 | `no_retention`, `fixed_15_no_retention`, `propose_then_filter` | No retention, Fixed 15 min without retention, Propose-then-filter |
 | `every_step_sac`, `trigger_sac`, `taac`, `hybrid_sac`, `da_ac` | Every-step SAC, Trigger SAC, TAAC-HEM, Hybrid SAC-36, DA-AC-36; with `d0.03` the versions "DB" |
 | `hybrid_sac_15min`, `hybrid_sac_each_step` | the controls "15 min" and "4× updates" of the strongest baseline |
+| `st_mhsac_command_<weight>`, `hybrid_sac_command_<weight>` | both controllers trained with another weight of the command cost (0.1 in all other runs) |
 
 ## Where each figure and table comes from
 
 | Paper | Program | Reads |
 |---|---|---|
 | Figs. 1-3 (schematics) | `paper/schematics/fig01_control.py`, `fig02_environment.py`, `fig03_architecture.py` (need Google Chrome, poppler and TeX Live) | none |
-| Table 2 | `paper/household.py` | `configs/homes/home1.yaml`, `data/` |
+| Tables 2 and 9 | `paper/household.py` | `configs/homes/`, `data/` |
 | Tables 3 and 4 | `configs/methods.yaml`, `configs/experiment.yaml` | settings |
-| Fig. 4, Table 5 | `paper/figures.py overall`, `paper/results.py` | metrics of `home1`, batches `main` and `controls` |
-| Fig. 5, Table 6 | `paper/figures.py effects`, `paper/results.py` | metrics of `home1`, batch `variants` |
+| Fig. 4, Table 6 | `paper/figures.py overall`, `paper/results.py` | metrics of `home1`, batches `main` and `controls` |
+| Fig. 5, Table 7 | `paper/figures.py effects`, `paper/results.py` | metrics of `home1`, batch `variants` |
 | Fig. 6 | `paper/figures.py intervals` | traces of `st_mhsac`, `test_each_interval.csv.gz` |
 | Fig. 7 | `paper/figures.py adjustments` | traces of `st_mhsac` and `propose_then_filter` |
-| Figs. 8 and 9 | `paper/figures.py day calendar` | traces of `st_mhsac`, `hybrid_sac-d0.03`, thermostat |
-| Fig. 10 | `paper/figures.py homes` | metrics of all homes |
-| Fig. 11 | `paper/figures.py curves` | `validation.json` of the batch `main` |
+| Figs. 8 and 9, Table 8 | `paper/figures.py day calendar`, `paper/conditions.py` (part of `paper/results.py`) | traces of `st_mhsac`, `hybrid_sac-d0.03`, thermostat |
+| Fig. 10 | `paper/figures.py command_cost` | metrics of `home1`, batch `command_cost` |
+| Fig. 11 | `paper/figures.py homes` | metrics of all homes |
+| Fig. 12 | `paper/figures.py curves` | `validation.json` of the batch `main` |
 | every number in the text | `paper/results.py` | listed one by one in `paper/results/NUMBERS.md` |
 
 The batches are those of `configs/experiment.yaml`. Give the names of the figures after `--only`, for example
@@ -108,7 +110,7 @@ The batches are those of `configs/experiment.yaml`. Give the names of the figure
 python -m pipeline.train --method st_mhsac --seed 0 --runs new_runs      # one run
 python -m pipeline.evaluate new_runs/home1-st_mhsac-d0.03-s0             # its result on the test weeks
 python -m pipeline.references mpc --runs new_runs                        # a controller without learning
-python -m pipeline.campaign --runs new_runs --jobs 8                     # everything: 310 trainings, 11 evaluations without learning
+python -m pipeline.campaign --runs new_runs --jobs 8                     # everything: 350 trainings, 11 evaluations without learning
 python -m paper.results --runs new_runs --out new_results
 ```
 

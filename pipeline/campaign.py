@@ -6,7 +6,7 @@ Each run is a separate process (``pipeline.train``, then ``pipeline.evaluate``) 
 ``<runs>/<run_id>.log``. The controllers without learning come first. Runs that need a selected
 configuration start as soon as the batch it is selected from is finished (:mod:`pipeline.study`).
 Finished runs are skipped, so the command can be repeated. The folder of an interrupted run has to be
-removed first. The 310 runs of the paper take several days on several computers.
+removed first. The 350 runs of the paper take several days on several computers.
 """
 
 from __future__ import annotations

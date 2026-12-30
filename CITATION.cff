@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this code, please cite the paper."
 type: software
-title: "Code and results of: Learning When and How to Act: Self-Triggered Hybrid-Action Reinforcement Learning for Home Energy Management"
+title: "Code and results of: Learning the Timing and Content of Device Commands: Self-Triggered Hybrid-Action Reinforcement Learning for Home Energy Management"
 version: 1.0.0
 license: MIT
 authors:

@@ -18,7 +18,7 @@ from pipeline.study import study_runs
 class StoredRunsTest(unittest.TestCase):
     def test_every_run_of_the_paper_is_stored_with_its_configuration(self):
         runs, waiting = study_runs()
-        self.assertEqual((len(runs), waiting), (310, []))
+        self.assertEqual((len(runs), waiting), (350, []))
         for run in runs:
             folder = RUNS / run['run_id']
             self.assertEqual(json.loads((folder / 'run.json').read_text()), run)

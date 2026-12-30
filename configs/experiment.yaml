@@ -86,6 +86,17 @@ study:
       runs:
         - {selected: strongest_baseline, suffix: _15min}
         - {selected: strongest_baseline, suffix: _each_step}
+    command_cost:                # other weights of the command cost; the runs with 0.1 are in `main`
+      seeds: [0, 1, 2, 3, 4]
+      runs:
+        - {method: st_mhsac_command_0.025}
+        - {method: st_mhsac_command_0.05}
+        - {method: st_mhsac_command_0.2}
+        - {method: st_mhsac_command_0.4}
+        - {selected: strongest_baseline, suffix: _command_0.025}
+        - {selected: strongest_baseline, suffix: _command_0.05}
+        - {selected: strongest_baseline, suffix: _command_0.2}
+        - {selected: strongest_baseline, suffix: _command_0.4}
     homes:                       # the other homes
       seeds: [0, 1, 2, 3, 4]
       households: [home2, home3, home4, home5]

@@ -115,6 +115,7 @@ def resolve(method: str, seed: int, delta: float | None = None, *, household: st
     experiment, registry = load_yaml(EXPERIMENT), load_yaml(METHODS)
     experiment['household'] = household or experiment['household']
     spec, defaults = method_spec(registry, method), registry['defaults']
+    experiment['reward'] = {**experiment['reward'], **spec.get('reward', {})}
     placement = spec['deadband']
     if placement == 'optional':
         placement = 'none' if delta is None else 'runtime'
