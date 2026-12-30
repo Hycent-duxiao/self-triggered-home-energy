@@ -1,0 +1,66 @@
+# Home 3: ResStock 2025 building 269470 (Yolo County, built in the 1950s, 1 occupant), row 547 of homes.csv in the data set.
+# Power in kW, temperature in deg C, volume in L or m3; the other units are part of the names.
+HOME: 3
+MINUTES_PER_TIME_STEP: 5
+AC_ATTRIBUTES:
+  name: AC
+  nominal_power: 5.24
+  standby_power: 0.01
+  carnot_efficiency: 0.4633
+  indoor_coil_approach: 20.85
+  outdoor_coil_approach: 13.91
+  max_cop: 6.0
+  distribution_efficiency: 0.571
+  heating_carnot_efficiency: 0.4242
+  heating_distribution_efficiency: 0.7822
+  cooling_capacity: 15.73
+BUILDING_ATTRIBUTES:
+  floor_area_m2: 114.1
+  volume_m3: 278.2
+  envelope_area_m2: 229.0
+  window_area_m2: 14.5
+  opaque_u_w_per_m2k: 0.9317
+  window_u_w_per_m2k: 4.77
+  air_changes_per_hour: 0.501
+  window_shgc: 0.63
+  window_solar_factor: 1.0
+  opaque_solar_absorptance: 0.6
+  opaque_solar_factor: 0.6731
+  mass_kj_per_m2k: 136.9
+  mass_area_factor: 0.453
+  furniture_factor: 6.987
+  solar_to_air_fraction: 0.1194
+  occupant_gain_kw: 0.067
+  front_azimuth: 315
+  ground_u_w_per_m2k: 0.4988
+  ground_temperature_mean: 16.2
+  ground_temperature_amplitude: 4.4
+  ground_coldest_day: 60
+  appliance_gain_share: 0.884
+EWH_ATTRIBUTES:
+  name: EWH
+  volume_l: 189
+  nominal_power: 5.5
+  efficiency: 0.98
+  loss_kw_per_k: 0.00069
+  inlet_temperature: 15
+  ambient_temperature: 22.0
+  service_temperature: 45
+  max_temperature: 65
+  initial_temperature: 50
+PV_ATTRIBUTES:
+  name: PV
+  panel_area: 19.42
+  module_efficiency: 0.2135
+  rated_irradiance_w_per_m2: 1000
+  min_solar_radiation: 10
+  performance_ratio: 0.735
+  tilt: 20.0
+  azimuth: 358.0
+WM_ATTRIBUTES:
+  name: WM
+  nominal_power: 1.116
+  standby_power: 0.01
+  cycle_duration_minutes: 75
+  max_pending_jobs: 8
+EWH_SETTLEMENT_PRICE_PER_KWH: 25.68

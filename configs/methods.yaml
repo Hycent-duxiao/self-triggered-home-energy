@@ -1,0 +1,125 @@
+# Learned controllers. `algorithm` is a key of agents.registry.ALGORITHMS.
+# `control_mode` is the command interface of the environment (hem/gym_env.py):
+#   masked_hybrid  - HOLD or a mode per device, plus powers; branch masks in the observation;
+#   trigger        - per device, send/hold scores, mode scores and a power;
+#   every_step     - per device, mode scores and a power, sent every step;
+#   gated_setpoint - one global send/repeat gate over a full set point (hem/gated_setpoint.py).
+# `deadband` states where the deadband (`delta` in configs/experiment.yaml) acts:
+#   policy_and_runtime - the policy chooses among admissible powers only and the shield enforces them;
+#   runtime            - the policy proposes freely; the command interface retains the current command if a
+#                        proposal repeats it or lies within the deadband around it;
+#   optional           - none, or `runtime` when a run gives delta;
+#   none               - no deadband.
+# `retention: false` takes HOLD from the choices of the masked hybrid interface: every device receives a command at
+#   every decision. A command that repeats the current one exactly (off while off) is still not sent again.
+# `timing` is the decision timing (hem/decision_period.py): none decides every base step (5 min),
+#   `fixed: k` every k base steps, `chosen: [...]` at intervals of the listed numbers of base steps,
+#   with a decision cost during training. A change of occupancy ends every decision early.
+# `extends` takes another entry and changes the given keys (`kwargs` key by key).
+# Settings that a method does not list come from `defaults`.
+defaults:
+  gamma: 0.99                      # per base step
+  net_arch: [256, 256]
+  kwargs:
+    learning_rate: 1.0e-4
+    buffer_size: 1000000           # decisions
+    batch_size: 256
+    tau: 0.005
+    warmup_steps: 20000            # base steps before the first gradient step
+    base_steps_per_update: 4       # afterwards one gradient step per 4 base steps, for every method
+
+methods:
+  # ---- the method of the paper
+  st_mhsac:
+    label: ST-MHSAC
+    algorithm: st_mhsac
+    control_mode: masked_hybrid
+    deadband: policy_and_runtime
+    timing: {chosen: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], decision_cost: 0.1}
+    kwargs: {entropy_coef: 0.05, warmup_steps: 65000}
+
+  # ---- variants: each changes one element of st_mhsac
+  # when to act: a set with a single interval, so the policy only chooses commands
+  fixed_5: {extends: st_mhsac, label: Fixed 5 min, timing: {chosen: [1], decision_cost: 0.1}}
+  fixed_15: {extends: st_mhsac, label: Fixed 15 min, timing: {chosen: [3], decision_cost: 0.1}}
+  fixed_30: {extends: st_mhsac, label: Fixed 30 min, timing: {chosen: [6], decision_cost: 0.1}}
+  fixed_60: {extends: st_mhsac, label: Fixed 60 min, timing: {chosen: [12], decision_cost: 0.1}}
+  independent_commands:            # commands from the state alone
+    extends: st_mhsac
+    label: Interval-independent commands
+    kwargs: {conditional_commands: false}
+  no_decision_cost:
+    extends: st_mhsac
+    label: No decision cost
+    timing: {chosen: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], decision_cost: 0.0}
+  unweighted_entropy:              # the same entropy bonus for every decision, whatever its length
+    extends: st_mhsac
+    label: Unweighted entropy
+    kwargs: {duration_entropy: false}
+  equal_entropy:                   # the same bonus for every decision, with the mean weight of st_mhsac: only the
+    extends: st_mhsac              #   dependence on the length is removed, the strength of both entropy terms stays
+    label: Equal entropy weight
+    kwargs: {equal_entropy: true}
+  # how to act; the other variants of this group are st_mhsac with another delta. A width of 0 still separates
+  # less from more power than the current one
+  propose_then_filter:             # the interface applies the deadband and the critics see the proposals
+    extends: st_mhsac
+    label: Propose-then-filter
+    deadband: runtime
+    kwargs: {critic_input: proposed}
+  # without retention there is no deadband around the current command either. The critic input makes no difference:
+  # every command that is chosen is the one in force
+  no_retention:
+    extends: st_mhsac
+    label: No retention
+    deadband: none
+    retention: false
+    kwargs: {critic_input: proposed}
+  fixed_15_no_retention: {extends: no_retention, label: 'Fixed 15 min, no retention', timing: {chosen: [3], decision_cost: 0.1}}
+
+  # ---- baselines
+  every_step_sac:
+    label: Every-step SAC
+    algorithm: sac
+    control_mode: every_step
+    deadband: none
+    kwargs: {ent_coef: auto}
+  trigger_sac:
+    label: Trigger SAC
+    algorithm: sac
+    control_mode: trigger
+    deadband: optional
+    kwargs: {ent_coef: auto}
+  taac:
+    label: TAAC-HEM
+    algorithm: taac
+    control_mode: gated_setpoint
+    deadband: optional
+    kwargs: {sequence_transitions: 3}
+  hybrid_sac:
+    label: Hybrid SAC-36
+    algorithm: hybrid_sac
+    control_mode: masked_hybrid
+    deadband: optional
+    kwargs: {discrete_entropy_coef: 0.05, continuous_entropy_coef: 0.05}
+  da_ac:
+    label: DA-AC-36
+    algorithm: da_ac
+    control_mode: masked_hybrid
+    deadband: optional
+    kwargs: {buffer_size: 100000, batch_size: 128, policy_delay: 2, min_std: 0.05, max_std: 0.2,
+             interpolation: true, uniform_exploration_steps: 5000}
+
+  # ---- controls of the strongest baseline: a decision every 15 min, or one gradient step per base step. The
+  # validation weeks select the strongest baseline (configs/experiment.yaml), so every baseline has both; the paper
+  # uses those of hybrid_sac
+  every_step_sac_15min: {extends: every_step_sac, label: 'Every-step SAC, 15 min', timing: {fixed: 3}}
+  trigger_sac_15min: {extends: trigger_sac, label: 'Trigger SAC, 15 min', timing: {fixed: 3}}
+  taac_15min: {extends: taac, label: 'TAAC-HEM, 15 min', timing: {fixed: 3}}
+  hybrid_sac_15min: {extends: hybrid_sac, label: 'Hybrid SAC-36, 15 min', timing: {fixed: 3}}
+  da_ac_15min: {extends: da_ac, label: 'DA-AC-36, 15 min', timing: {fixed: 3}}
+  every_step_sac_each_step: {extends: every_step_sac, label: 'Every-step SAC, 4x updates', kwargs: {base_steps_per_update: 1}}
+  trigger_sac_each_step: {extends: trigger_sac, label: 'Trigger SAC, 4x updates', kwargs: {base_steps_per_update: 1}}
+  taac_each_step: {extends: taac, label: 'TAAC-HEM, 4x updates', kwargs: {base_steps_per_update: 1}}
+  hybrid_sac_each_step: {extends: hybrid_sac, label: 'Hybrid SAC-36, 4x updates', kwargs: {base_steps_per_update: 1}}
+  da_ac_each_step: {extends: da_ac, label: 'DA-AC-36, 4x updates', kwargs: {base_steps_per_update: 1}}

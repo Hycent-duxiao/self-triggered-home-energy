@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper."
+type: software
+title: "Code and results of: Learning When and How to Act: Self-Triggered Hybrid-Action Reinforcement Learning for Home Energy Management"
+version: 1.0.0
+license: MIT
+authors:
+  - {family-names: Du, given-names: Xiao}
+  - {family-names: Luo, given-names: Fengji}
+  - {family-names: Zhou, given-names: Wei}
+  - {family-names: Wen, given-names: Junhao}
+  - {family-names: Fu, given-names: Yuguang}
+references:
+  - type: dataset
+    title: "Minute-resolution inputs for residential energy management in California: weather, time-of-use price, grid carbon intensity, occupant behaviour and household load"
+    authors: [{family-names: Du, given-names: Xiao}]
+    doi: 10.5281/zenodo.25475364

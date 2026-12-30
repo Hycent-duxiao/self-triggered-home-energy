@@ -1,0 +1,21 @@
+# Controllers without learning (pipeline/references.py). The reward weights come from experiment.yaml.
+thermostat:
+  label: On/off thermostat
+  hold_power_kw: 0.1             # a power change below this is not sent
+  ac_on_k: 0.5                   # starts at rated power this far below (above) the target ...
+  ac_off_k: 0.0                  # ... and stops when the target is reached
+  ac_changeover_k: 1.0           # extra margin before switching between heating and cooling; from {0, 1, 2} on the validation weeks
+  ewh_setpoint_c: 55.0
+  ewh_deadband_k: 5.0
+
+mpc:
+  label: MPC
+  forecast: profile              # mean day of the training block, corrected by the current values
+  horizon_hours: 24
+  hold_power_kw: 0.1
+
+foresight:
+  label: MPC (perfect forecast)
+  forecast: perfect              # reference only: it reads the future inputs
+  horizon_hours: 24
+  hold_power_kw: 0.1

@@ -1,0 +1,66 @@
+# Home 2: ResStock 2025 building 532251 (Solano County, built in the 1960s, 2 occupants), row 798 of homes.csv in the data set.
+# Power in kW, temperature in deg C, volume in L or m3; the other units are part of the names.
+HOME: 2
+MINUTES_PER_TIME_STEP: 5
+AC_ATTRIBUTES:
+  name: AC
+  nominal_power: 5.45
+  standby_power: 0.01
+  carnot_efficiency: 0.4708
+  indoor_coil_approach: 21.98
+  outdoor_coil_approach: 15.07
+  max_cop: 6.0
+  distribution_efficiency: 0.5998
+  heating_carnot_efficiency: 0.439
+  heating_distribution_efficiency: 0.8216
+  cooling_capacity: 15.73
+BUILDING_ATTRIBUTES:
+  floor_area_m2: 114.1
+  volume_m3: 278.2
+  envelope_area_m2: 229.0
+  window_area_m2: 17.5
+  opaque_u_w_per_m2k: 1.1498
+  window_u_w_per_m2k: 6.59
+  air_changes_per_hour: 0.0963
+  window_shgc: 0.76
+  window_solar_factor: 1.0
+  opaque_solar_absorptance: 0.6
+  opaque_solar_factor: 0.1769
+  mass_kj_per_m2k: 136.0
+  mass_area_factor: 0.725
+  furniture_factor: 5.716
+  solar_to_air_fraction: 0.0571
+  occupant_gain_kw: 0.133
+  front_azimuth: 90
+  ground_u_w_per_m2k: 0.1294
+  ground_temperature_mean: 16.2
+  ground_temperature_amplitude: 4.4
+  ground_coldest_day: 60
+  appliance_gain_share: 0.982
+EWH_ATTRIBUTES:
+  name: EWH
+  volume_l: 189
+  nominal_power: 5.5
+  efficiency: 0.98
+  loss_kw_per_k: 0.00069
+  inlet_temperature: 15
+  ambient_temperature: 22.0
+  service_temperature: 45
+  max_temperature: 65
+  initial_temperature: 50
+PV_ATTRIBUTES:
+  name: PV
+  panel_area: 21.44
+  module_efficiency: 0.2001
+  rated_irradiance_w_per_m2: 1000
+  min_solar_radiation: 10
+  performance_ratio: 0.735
+  tilt: 25.0
+  azimuth: 220.0
+WM_ATTRIBUTES:
+  name: WM
+  nominal_power: 0.739
+  standby_power: 0.01
+  cycle_duration_minutes: 105
+  max_pending_jobs: 8
+EWH_SETTLEMENT_PRICE_PER_KWH: 25.68

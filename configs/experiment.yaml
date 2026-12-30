@@ -1,0 +1,95 @@
+# Protocol shared by every method: data split, episodes, reward, training budget,
+# model selection and the runs of the paper.
+household: home1                 # the main home (configs/homes)
+
+data:
+  start_day: 122                 # 2016-05-02 (day 0 is 1 January)
+  duration_days: 148             # through 2016-09-26
+  edge_validation_days: 14       # validation: 2016-05-02..15 and 2016-08-16..29
+  test_days: 28                  # test: 2016-08-30..09-26; training: 2016-05-16..08-15
+episode_days: 7
+
+# Initial state of each episode: indoor temperature = target + offset; evaluation
+# draws it from the window start, so every evaluation of a window is identical.
+initial_state:
+  temp_offset_range: [-3.0, 3.0]
+  water_temperature_range: [48.0, 52.0]
+
+# Reward weights (hem/reward.py).
+reward:
+  COMFORT_TARGET_BAND_C: 0.5
+  COMFORT_WEIGHT: 2.0
+  GRID_WEIGHT: 0.2               # per cent
+  HOT_WATER_WEIGHT: 100.0        # per kWh of missing heat
+  WATER_AVAILABILITY_WEIGHT: 0.0
+  SERVICE_WEIGHT: 1.0
+  DISPATCH_WEIGHT: 0.1           # per command
+
+training:
+  total_steps: 3000000           # base steps (5 min), the same for every method
+  evaluation_interval: 25000     # base steps between deterministic validations; the best policy is kept
+
+evaluation:
+  seed: 42                       # initial states of the evaluation windows
+  comfort_band_c: 2.0            # threshold of the discomfort metric
+  validation_weeks: ['2016-05-02', '2016-05-09', '2016-08-16', '2016-08-23']
+  test_weeks: ['2016-08-30', '2016-09-06', '2016-09-13', '2016-09-20']
+
+# Runs of the paper (pipeline/campaign.py). `delta` gives a baseline the deadband of the command
+# interface, or changes the width of ours.
+study:
+  delta: 0.03
+  # `selected` runs follow from finished batches: among the runs of `methods` in `batch`, the configuration with
+  # the highest mean validation return over all seeds of the batch (pipeline/study.py).
+  selections:
+    strongest_baseline: {batch: main, methods: [every_step_sac, trigger_sac, taac, hybrid_sac, da_ac]}
+    best_fixed_interval: {batch: variants, methods: [fixed_5, fixed_15, fixed_30, fixed_60]}
+  # Controllers without learning (configs/references.yaml).
+  references:
+    thermostat: [home1, home2, home3, home4, home5]
+    mpc: [home1, home2, home3, home4, home5]
+    foresight: [home1]
+  # Runs whose choice of intervals is examined further (pipeline/evaluate.py --shuffled and --each-interval).
+  examined: {household: home1, method: st_mhsac, delta: 0.03}
+  batches:
+    main:                        # comparison with the baselines
+      seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+      runs:
+        - {method: st_mhsac}
+        - {method: every_step_sac}
+        - {method: trigger_sac}
+        - {method: trigger_sac, delta: 0.03}
+        - {method: taac}
+        - {method: taac, delta: 0.03}
+        - {method: hybrid_sac}
+        - {method: hybrid_sac, delta: 0.03}
+        - {method: da_ac}
+        - {method: da_ac, delta: 0.03}
+    variants:                    # when to decide, and which command to send
+      seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+      runs:
+        - {method: fixed_5}
+        - {method: fixed_15}
+        - {method: fixed_30}
+        - {method: fixed_60}
+        - {method: independent_commands}
+        - {method: no_decision_cost}
+        - {method: unweighted_entropy}
+        - {method: equal_entropy}
+        - {method: no_retention}
+        - {method: fixed_15_no_retention}
+        - {method: propose_then_filter}
+        - {method: st_mhsac, delta: 0.0}
+        - {method: st_mhsac, delta: 0.10}
+    controls:                    # the strongest baseline with one setting changed
+      seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+      runs:
+        - {selected: strongest_baseline, suffix: _15min}
+        - {selected: strongest_baseline, suffix: _each_step}
+    homes:                       # the other homes
+      seeds: [0, 1, 2, 3, 4]
+      households: [home2, home3, home4, home5]
+      runs:
+        - {method: st_mhsac}
+        - {selected: strongest_baseline}
+        - {selected: best_fixed_interval}

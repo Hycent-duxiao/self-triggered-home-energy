@@ -1,0 +1,66 @@
+# Main home: ResStock 2025 building 54803 (Sacramento County, built in the 1970s, 2 occupants), row 692 of homes.csv in the data set.
+# Power in kW, temperature in deg C, volume in L or m3; the other units are part of the names.
+HOME: 1
+MINUTES_PER_TIME_STEP: 5
+AC_ATTRIBUTES:
+  name: AC
+  nominal_power: 6.27
+  standby_power: 0.01
+  carnot_efficiency: 0.4459
+  indoor_coil_approach: 22.62
+  outdoor_coil_approach: 15.6
+  max_cop: 6.0
+  distribution_efficiency: 0.6586
+  heating_carnot_efficiency: 0.3924
+  heating_distribution_efficiency: 0.9022
+  cooling_capacity: 16.67
+BUILDING_ATTRIBUTES:
+  floor_area_m2: 157.7
+  volume_m3: 384.7
+  envelope_area_m2: 296.0
+  window_area_m2: 16.7
+  opaque_u_w_per_m2k: 0.8083
+  window_u_w_per_m2k: 6.59
+  air_changes_per_hour: 0.1003
+  window_shgc: 0.76
+  window_solar_factor: 1.0
+  opaque_solar_absorptance: 0.6
+  opaque_solar_factor: 0.7952
+  mass_kj_per_m2k: 187.7
+  mass_area_factor: 0.583
+  furniture_factor: 7.716
+  solar_to_air_fraction: 0.0522
+  occupant_gain_kw: 0.133
+  front_azimuth: 90
+  ground_u_w_per_m2k: 0.6017
+  ground_temperature_mean: 16.2
+  ground_temperature_amplitude: 4.4
+  ground_coldest_day: 60
+  appliance_gain_share: 0.856
+EWH_ATTRIBUTES:
+  name: EWH
+  volume_l: 189
+  nominal_power: 5.5
+  efficiency: 0.98
+  loss_kw_per_k: 0.001139
+  inlet_temperature: 15
+  ambient_temperature: 24.9
+  service_temperature: 45
+  max_temperature: 65
+  initial_temperature: 50
+PV_ATTRIBUTES:
+  name: PV
+  panel_area: 33.8
+  module_efficiency: 0.2083
+  rated_irradiance_w_per_m2: 1000
+  min_solar_radiation: 10
+  performance_ratio: 0.735
+  tilt: 22.0
+  azimuth: 243.0
+WM_ATTRIBUTES:
+  name: WM
+  nominal_power: 0.668
+  standby_power: 0.01
+  cycle_duration_minutes: 90
+  max_pending_jobs: 8
+EWH_SETTLEMENT_PRICE_PER_KWH: 25.68

@@ -1,0 +1,18 @@
+# Input files of all homes (see "Data" in README.md) and their SHA-256.
+year: 2016
+base_load_year: 2018               # moved by whole days to the weekdays of 2016
+weather_path: data/weather_merced_2016_1min.csv.gz
+price_path: data/tariff_pge_etou_b_2016_1min.csv.gz
+base_load_path: data/base_load_2018_15min.csv
+human_behavior_path: data/behavior_2016_daily.csv
+hot_water_path: data/hot_water_2016.csv
+sha256:
+  weather: 09b1bb53fcf6c8288c42d98541e5fd1fea34e498f493b26c906fc8c7775c4948
+  price: de7cd7f01207bca6d8f61eb58afff40a4e495dc81ab6944171eb5980b59204ea
+  base_load: 635caf8e18520ea205a086242038e688003001aa1f83fb60ddd8aeb0fe3fbc1e
+  human_behavior: ac9c476578707bf08be12791b026b5bab9e06b53acb82f77eed5b72f3280d870
+  hot_water: 1de0e0e83ef84609021a438112d98701163b8c840c39c17a814b51eda9a4f6f7
+site:                              # of the weather station
+  latitude: 37.24
+  longitude: -120.88
+  timezone: America/Los_Angeles
